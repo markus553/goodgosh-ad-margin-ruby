@@ -1,0 +1,23 @@
+name: Build and test gem
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ruby: ['3.2', '3.4']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - run: ruby -Ilib test/ad_margin_test.rb
+      - run: gem build goodgosh-ad-margin.gemspec
+      - run: |
+          gem_dir=$(mktemp -d)
+          gem install --local --no-document --install-dir "$gem_dir" goodgosh-ad-margin-0.1.0.gem
+          GEM_HOME="$gem_dir" ruby test/ad_margin_test.rb
